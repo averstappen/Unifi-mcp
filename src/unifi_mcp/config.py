@@ -211,19 +211,29 @@ class UniFiSettings(BaseSettings):
 
     # Legacy compatibility properties
     @property
+    def controller_base_url(self) -> str:
+        """Get the controller base URL from legacy or multi-device config."""
+        device = self.get_device()
+        base = self.controller_url or (device.url if device else None)
+        if not base:
+            raise ValueError("No device configured")
+        return base.rstrip("/")
+
+    @property
+    def auth_url(self) -> str:
+        """Get the local session login URL (UniFi OS vs traditional controller)."""
+        base = self.controller_base_url
+        if self.is_udm:
+            return f"{base}/api/auth/login"
+        return f"{base}/api/login"
+
+    @property
     def api_base_url(self) -> str:
         """Get the base URL for API requests (legacy compatibility)."""
-        device = self.get_device()
-        if device:
-            return device.network_api_base
-
         if self.mode == "cloud":
             return "https://api.ui.com"
 
-        if not self.controller_url:
-            raise ValueError("No device configured")
-
-        base = self.controller_url.rstrip("/")
+        base = self.controller_base_url
         if self.mode == "local_api_key":
             return f"{base}/proxy/network/integration"
         if self.is_udm:
