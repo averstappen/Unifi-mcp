@@ -94,9 +94,13 @@ class UniFiSettings(BaseSettings):
     )
 
     # Legacy single-device settings (for backwards compatibility)
-    mode: Literal["local", "local_api_key", "cloud"] = Field(
+    mode: Literal["local", "local_api_key", "local_api_key_full", "cloud"] = Field(
         default="local_api_key",
-        description="Connection mode for legacy single-device config",
+        description=(
+            "Connection mode for legacy single-device config. "
+            "local_api_key uses the Integration API; local_api_key_full uses the "
+            "traditional local Network API with an API key (full feature set, no session login)."
+        ),
     )
     controller_url: str | None = Field(
         default=None,
@@ -243,7 +247,7 @@ class UniFiSettings(BaseSettings):
     @property
     def uses_api_key(self) -> bool:
         """Check if using API key authentication."""
-        return self.mode in ("cloud", "local_api_key")
+        return self.mode in ("cloud", "local_api_key", "local_api_key_full")
 
 
 # Global settings instance
