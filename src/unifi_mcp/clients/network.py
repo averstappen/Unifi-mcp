@@ -4,7 +4,7 @@ import logging
 from typing import Any
 
 from unifi_mcp.clients.base import AppContext, UniFiHTTPClient
-from unifi_mcp.exceptions import UniFiNotFoundError
+from unifi_mcp.exceptions import UniFiAPIError, UniFiNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -494,7 +494,13 @@ class UniFiNetworkClient(UniFiHTTPClient):
 
         endpoint = self._site_endpoint("stat/event", site)
         params = {"_limit": min(limit, 3000)}
-        response = await self.get(endpoint, params=params)
+        try:
+            response = await self.get(endpoint, params=params)
+        except UniFiAPIError as e:
+            if e.status_code == 404:
+                logger.warning("Events endpoint not available on this controller: %s", e)
+                return []
+            raise
         return response.get("data", [])
 
     async def get_alarms(self, site: str | None = None) -> list[dict[str, Any]]:
@@ -511,7 +517,13 @@ class UniFiNetworkClient(UniFiHTTPClient):
             return []
 
         endpoint = self._site_endpoint("stat/alarm", site)
-        response = await self.get(endpoint)
+        try:
+            response = await self.get(endpoint)
+        except UniFiAPIError as e:
+            if e.status_code == 404:
+                logger.warning("Alarms endpoint not available on this controller: %s", e)
+                return []
+            raise
         return response.get("data", [])
 
     async def archive_alarms(self, site: str | None = None) -> dict[str, Any]:

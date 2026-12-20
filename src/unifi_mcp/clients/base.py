@@ -268,7 +268,7 @@ async def create_app_lifespan(
         if settings.mode == "cloud":
             logger.info("Using cloud authentication (api.ui.com)")
         else:
-            logger.info(f"Using local Integration API authentication for {settings.api_base_url}")
+            logger.info(f"Using local API key authentication for {settings.api_base_url}")
     else:
         auth = UniFiLocalAuth(client, settings)
         logger.info(f"Using local session authentication for {settings.auth_url}")
