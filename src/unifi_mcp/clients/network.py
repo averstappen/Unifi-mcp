@@ -251,7 +251,7 @@ class UniFiNetworkClient(UniFiHTTPClient):
         mac_normalized = mac.lower().replace(":", "").replace("-", "")
 
         for device in devices:
-            device_mac = device.get("mac", "").lower().replace(":", "")
+            device_mac = (device.get("mac") or device.get("macAddress") or "").lower().replace(":", "").replace("-", "")
             if device_mac == mac_normalized:
                 return device
 
@@ -359,6 +359,10 @@ class UniFiNetworkClient(UniFiHTTPClient):
         Returns:
             List of all known clients
         """
+        if self.is_integration_api:
+            # Integration API only exposes currently connected clients
+            return await self.get_clients(site)
+
         endpoint = self._site_endpoint("stat/alluser", site)
         response = await self.get(endpoint)
         return response.get("data", [])
@@ -395,14 +399,14 @@ class UniFiNetworkClient(UniFiHTTPClient):
         mac_normalized = mac.lower().replace(":", "").replace("-", "")
 
         for client in clients:
-            client_mac = client.get("mac", "").lower().replace(":", "")
+            client_mac = (client.get("mac") or client.get("macAddress") or "").lower().replace(":", "").replace("-", "")
             if client_mac == mac_normalized:
                 return client
 
         # Then check all known clients
         all_clients = await self.get_all_clients(site)
         for client in all_clients:
-            client_mac = client.get("mac", "").lower().replace(":", "")
+            client_mac = (client.get("mac") or client.get("macAddress") or "").lower().replace(":", "").replace("-", "")
             if client_mac == mac_normalized:
                 return client
 
